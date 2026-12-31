@@ -1,0 +1,6 @@
+{
+  "name": "AI 公文代理人 案例研究",
+  "description": "鴻海 CityGPT 政務 AI 產品設計作品集案例，涵蓋使用者研究、多代理人驗證、場域迭代、A/B 測試與產品介面設計。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
