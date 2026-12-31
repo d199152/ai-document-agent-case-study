@@ -1,0 +1,57 @@
+name: Deploy case study to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/configure-pages@v5
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build and prepare Pages assets
+        run: |
+          npm run build -- --base=/ai-document-agent-case-study/
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          base = '/ai-document-agent-case-study'
+          for p in Path('dist').rglob('*'):
+              if p.is_file() and p.suffix in ('.html', '.js', '.css', '.mjs'):
+                  text = p.read_text(encoding='utf-8')
+                  updated = re.sub(r'(?<![\w./:-])/assets/', base + '/assets/', text)
+                  if updated != text:
+                      p.write_text(updated, encoding='utf-8')
+          assert Path('dist/index.html').is_file(), 'Missing build entry point'
+          PY
+          touch dist/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
