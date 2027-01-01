@@ -44,7 +44,17 @@ export function ChapterHeaderRule({
 
   return (
     <div ref={ref} className="relative pb-4">
-      <div className="flex items-end justify-between gap-6">
+      {/* Editorial watermark numeral behind the chapter header rule */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute right-0 -bottom-5 select-none font-editorial text-[clamp(5.2rem,10.5vw,9rem)] leading-none italic tabular-nums transition-all duration-700 ease-out sm:-bottom-7 ${
+          dark ? 'text-white/[0.085]' : 'text-ink/[0.08]'
+        } ${inView ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`}
+      >
+        {num}
+      </span>
+
+      <div className="relative z-10 flex items-end justify-between gap-6">
         <div className="flex items-center gap-3">
           <span
             className={`font-mono text-xs font-semibold tabular-nums ${
@@ -127,7 +137,136 @@ export function WavyCue({
   );
 }
 
-/** Right-edge minimalist chapter index rail adapting smoothly between light and dark chapters */
+const RAIL_LABELS: Record<string, string> = {
+  overview: '概覽成效',
+  research: '探索研究',
+  audience: '雙軌策略',
+  'multi-agent': '多代理人',
+  validation: '實測驗證',
+  experiment: 'A/B 實驗',
+  design: '產品設計',
+};
+
+/** Architectural civic review seal motif inspired by official archival documents */
+export function CivicSealMark({
+  topText = 'GOV SERVICE',
+  centerText = '第 9 屆',
+  bottomText = '數位加值',
+  dark = false,
+  className = '',
+}: {
+  topText?: string;
+  centerText?: string;
+  bottomText?: string;
+  dark?: boolean;
+  className?: string;
+}) {
+  const strokeColor = dark ? 'rgba(217, 107, 77, 0.72)' : 'rgba(190, 84, 55, 0.62)';
+  const textColor = dark ? 'rgba(244, 165, 141, 0.88)' : 'rgba(190, 84, 55, 0.82)';
+
+  return (
+    <svg
+      viewBox="0 0 112 112"
+      fill="none"
+      aria-hidden="true"
+      className={`pointer-events-none select-none ${className}`}
+    >
+      <circle cx="56" cy="56" r="52" stroke={strokeColor} strokeWidth="1.25" />
+      <circle cx="56" cy="56" r="46" stroke={strokeColor} strokeWidth="0.75" strokeDasharray="2 3" />
+      <line x1="20" y1="40" x2="92" y2="40" stroke={strokeColor} strokeWidth="0.75" />
+      <line x1="20" y1="72" x2="92" y2="72" stroke={strokeColor} strokeWidth="0.75" />
+      <circle cx="17" cy="56" r="1.4" fill={strokeColor} />
+      <circle cx="95" cy="56" r="1.4" fill={strokeColor} />
+      <text
+        x="56"
+        y="31"
+        textAnchor="middle"
+        fill={textColor}
+        fontSize="8"
+        fontWeight="600"
+        letterSpacing="1.6"
+        style={{ fontFamily: 'var(--font-mono)' }}
+      >
+        {topText}
+      </text>
+      <text
+        x="56"
+        y="61"
+        textAnchor="middle"
+        fill={textColor}
+        fontSize="16"
+        fontWeight="700"
+        letterSpacing="1.5"
+        style={{ fontFamily: 'var(--font-serif)' }}
+      >
+        {centerText}
+      </text>
+      <text
+        x="56"
+        y="86"
+        textAnchor="middle"
+        fill={textColor}
+        fontSize="9.5"
+        fontWeight="600"
+        letterSpacing="2.2"
+        style={{ fontFamily: 'var(--font-serif)' }}
+      >
+        {bottomText}
+      </text>
+    </svg>
+  );
+}
+
+/** Razor-thin editorial ticker band bridging major chapters with verified project facts */
+export function EditorialTicker({
+  items,
+  dark = false,
+}: {
+  items: string[];
+  dark?: boolean;
+}) {
+  const renderPass = (keyPrefix: string) => (
+    <div className="flex shrink-0 items-center" aria-hidden={keyPrefix === 'dup'}>
+      {items.map((item, idx) => (
+        <span
+          key={`${keyPrefix}-${idx}`}
+          className="flex shrink-0 items-center whitespace-nowrap pr-8"
+        >
+          <span
+            className={`mr-8 inline-block h-1.5 w-1.5 rotate-45 ${
+              dark ? 'bg-terracotta/85' : 'bg-terracotta'
+            }`}
+            aria-hidden="true"
+          />
+          <span
+            className={`font-mono text-[11px] font-medium tracking-[0.14em] ${
+              dark ? 'text-white/70' : 'text-ink-body'
+            }`}
+          >
+            {item}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+
+  return (
+    <div
+      className={`editorial-marquee overflow-hidden border-y py-3.5 ${
+        dark
+          ? 'border-white/12 bg-[#0b1f1e]'
+          : 'border-line/90 bg-stone/70'
+      }`}
+    >
+      <div className="editorial-marquee-track">
+        {renderPass('main')}
+        {renderPass('dup')}
+      </div>
+    </div>
+  );
+}
+
+/** Right-edge minimalist chapter index rail with expanding Chinese chapter titles */
 export function SideChapterRail({
   activeId,
   onDark = false,
@@ -137,34 +276,44 @@ export function SideChapterRail({
 }) {
   return (
     <aside
-      className="fixed top-1/2 right-5 z-30 hidden -translate-y-1/2 flex-col items-end gap-3 xl:flex"
+      className="fixed top-1/2 right-5 z-30 hidden -translate-y-1/2 flex-col items-end xl:flex"
       aria-label="章節閱讀進度"
     >
       <div
-        className={`flex flex-col items-end gap-2.5 rounded-full border px-2.5 py-4 backdrop-blur-md transition-colors duration-500 ${
+        className={`flex flex-col items-end gap-2 rounded-2xl border px-3 py-3.5 backdrop-blur-md transition-colors duration-500 ${
           onDark
-            ? 'border-white/15 bg-night/70'
-            : 'border-line/80 bg-paper/80'
+            ? 'border-white/15 bg-night/72 shadow-xl shadow-black/25'
+            : 'border-line/90 bg-paper/85 shadow-lg shadow-ink/5'
         }`}
       >
         {CHAPTER_DIRECTORY.map((ch) => {
           const isActive = activeId === ch.id;
+          const shortTitle = RAIL_LABELS[ch.id] ?? ch.title;
           return (
             <a
               key={ch.id}
               href={`#${ch.id}`}
               title={`${ch.num} ${ch.title}`}
               aria-label={`跳轉至 ${ch.num} ${ch.title}`}
-              className={`group flex items-center gap-2 transition-colors duration-300 ${
+              className={`group flex items-center gap-2 py-0.5 transition-colors duration-300 ${
                 isActive
                   ? onDark
                     ? 'text-accent-bright'
                     : 'text-terracotta'
                   : onDark
                     ? 'text-white/50 hover:text-white'
-                    : 'text-ink-muted/65 hover:text-ink'
+                    : 'text-ink-muted/70 hover:text-ink'
               }`}
             >
+              <span
+                className={`whitespace-nowrap text-[11px] font-medium tracking-wide transition-all duration-300 ${
+                  isActive
+                    ? 'max-w-[5.5rem] translate-x-0 opacity-100'
+                    : 'max-w-0 translate-x-1 overflow-hidden opacity-0 group-hover:max-w-[5.5rem] group-hover:translate-x-0 group-hover:opacity-100'
+                }`}
+              >
+                {shortTitle}
+              </span>
               <span
                 className={`font-mono text-[10px] leading-none tabular-nums transition-opacity ${
                   isActive ? 'font-semibold opacity-100' : 'opacity-65 group-hover:opacity-100'
@@ -176,11 +325,11 @@ export function SideChapterRail({
                 className={`h-[1.5px] transition-all duration-300 ${
                   isActive
                     ? onDark
-                      ? 'w-4 bg-accent-bright'
-                      : 'w-4 bg-terracotta'
+                      ? 'w-5 bg-accent-bright'
+                      : 'w-5 bg-terracotta'
                     : onDark
-                      ? 'w-2 bg-white/30 group-hover:w-3 group-hover:bg-white'
-                      : 'w-2 bg-line-strong group-hover:w-3 group-hover:bg-ink'
+                      ? 'w-2 bg-white/30 group-hover:w-3.5 group-hover:bg-white'
+                      : 'w-2 bg-line-strong group-hover:w-3.5 group-hover:bg-ink'
                 }`}
                 aria-hidden="true"
               />
@@ -191,3 +340,4 @@ export function SideChapterRail({
     </aside>
   );
 }
+

@@ -12,9 +12,9 @@ export interface ChapterItem {
 export const CHAPTER_DIRECTORY: ChapterItem[] = [
   { num: '00', id: 'overview', title: '概覽與核心成效', subtitle: 'From Prompt To Governance' },
   { num: '01', id: 'research', title: '探索研究與卡點分析', subtitle: '六位第一線公務員訪談洞察' },
-  { num: '02', id: 'audience', title: '目標族群與角色定位', subtitle: '新人起稿與資深沿用雙軌需求' },
-  { num: '03', id: 'validation', title: '多代理人架構驗證', subtitle: 'SUS 與 IQ 資訊品質實測' },
-  { num: '04', id: 'multi-agent', title: '三代理人協作設計', subtitle: '追問、撰寫、檢核與人工把關' },
+  { num: '02', id: 'audience', title: '目標族群與產品策略', subtitle: '引導式起草與輔助式編修雙策略' },
+  { num: '03', id: 'multi-agent', title: '三代理人協作設計', subtitle: '追問、撰寫、檢核與人工把關' },
+  { num: '04', id: 'validation', title: '多代理人架構驗證', subtitle: 'SUS 與 IQ 資訊品質實測' },
   { num: '05', id: 'experiment', title: '上線後 A/B 模型實驗', subtitle: 'FoxBrain 與 Gemma 4 交叉對照' },
   { num: '06', id: 'design', title: '產品介面與互動細節', subtitle: '可控的公文工作台體驗' },
 ];

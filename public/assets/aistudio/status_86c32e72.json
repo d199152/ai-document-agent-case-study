@@ -1,0 +1,20 @@
+{
+  "job_id": "/harry/project/GovDoc/official-benchmark/out/Final_result/FB_GovDoc_V1.1_gsmv8_agentv4_datav6",
+  "status": "completed",
+  "stage": "done",
+  "config": {
+    "model_path": "/harry/project/GovDoc/train/checkpoint/gemma4-31b_govdoc_identity-SFT_Aonly-LORA32_64_embed/v0-20260828-225745/checkpoint-700-gsmv8",
+    "mode": "agent",
+    "judge_profile": "gpt-oss-120b",
+    "job_type": "full",
+    "enable_thinking": false,
+    "limit": null,
+    "gpu_override": null,
+    "run_name": "/harry/project/GovDoc/official-benchmark/out/Final_result/FB_GovDoc_V1.1_gsmv8_agentv4_datav6",
+    "eval_data_path": "/harry/project/GovDoc/official-benchmark/data/testsets/eval_datav6.json",
+    "existing_inputs_path": null,
+    "judge_base_url": null,
+    "judge_model_id": null
+  },
+  "updated_at": "2026-09-22T00:28:05+00:00"
+}

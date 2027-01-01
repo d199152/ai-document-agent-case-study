@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { PARTICIPANT_RESULTS } from '../data/caseStudyData';
+import { CountUpNumber } from './CountUpNumber';
 
-function useInViewReveal<T extends HTMLElement = HTMLDivElement>(threshold = 0.22) {
+function useInViewReveal<T extends HTMLElement = HTMLDivElement>(threshold = 0.16) {
   const ref = useRef<T>(null);
   const [revealed, setRevealed] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || revealed) return;
 
     if (
       window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
@@ -17,26 +18,28 @@ function useInViewReveal<T extends HTMLElement = HTMLDivElement>(threshold = 0.2
       return;
     }
 
-    const triggerRatio = Math.min(threshold, 0.16);
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= window.innerHeight * 1.05) {
+      setRevealed(true);
+      return;
+    }
+
+    const triggerRatio = Math.min(threshold, 0.12);
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (!entry.isIntersecting) {
-            setRevealed(false);
-          } else if (
-            entry.intersectionRatio >= triggerRatio ||
-            entry.boundingClientRect.height > window.innerHeight * 0.75
-          ) {
+          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight) {
             setRevealed(true);
+            observer.disconnect();
           }
         });
       },
-      { threshold: [0, triggerRatio] },
+      { threshold: [0, triggerRatio], rootMargin: '80px 0px 40px 0px' },
     );
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [threshold]);
+  }, [threshold, revealed]);
 
   return { ref, revealed };
 }
@@ -70,22 +73,22 @@ export function WorkflowFrictionChart({
   return (
     <div ref={containerRef} className={`w-full overflow-x-auto ${revealed ? '' : 'chart-replay-reset'}`}>
       <svg
-        viewBox="0 0 840 230"
+        viewBox="0 0 840 220"
         className="w-full min-w-[640px] h-auto"
         role="img"
         aria-label="現行公文五階段作業阻力與退件風險示意圖"
       >
         <defs>
           <linearGradient id="frictionFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0f766e" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#0f766e" stopOpacity="0.01" />
+            <stop offset="0%" stopColor="#d96b4d" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#d96b4d" stopOpacity="0.01" />
           </linearGradient>
           <clipPath id="frictionAreaReveal">
             <rect
               x="70"
               y="0"
               width="710"
-              height="200"
+              height="195"
               style={{
                 transform: revealed ? 'scaleX(1)' : 'scaleX(0)',
                 transformOrigin: '70px 0px',
@@ -95,25 +98,25 @@ export function WorkflowFrictionChart({
           </clipPath>
         </defs>
 
-        {/* Horizontal drafting lines */}
-        <line x1="40" y1="55" x2="800" y2="55" stroke="#d4dddd" strokeDasharray="3 5" />
-        <line x1="40" y1="120" x2="800" y2="120" stroke="#d4dddd" strokeDasharray="3 5" />
-        <line x1="40" y1="185" x2="800" y2="185" stroke="#b4c3c2" />
+        {/* Warm horizontal editorial guide lines */}
+        <line x1="40" y1="50" x2="800" y2="50" stroke="#cdc4b8" strokeOpacity="0.85" strokeDasharray="3 6" />
+        <line x1="40" y1="115" x2="800" y2="115" stroke="#cdc4b8" strokeOpacity="0.85" strokeDasharray="3 6" />
+        <line x1="40" y1="180" x2="800" y2="180" stroke="#b9afa2" />
 
-        <text x="12" y="59" fill="#5a6f70" fontSize="10" fontFamily="'IBM Plex Mono', monospace">
+        <text x="12" y="54" fill="#565e5f" fontSize="10.5" fontFamily="'IBM Plex Mono', monospace">
           高
         </text>
-        <text x="12" y="124" fill="#5a6f70" fontSize="10" fontFamily="'IBM Plex Mono', monospace">
+        <text x="12" y="119" fill="#565e5f" fontSize="10.5" fontFamily="'IBM Plex Mono', monospace">
           中
         </text>
-        <text x="12" y="189" fill="#5a6f70" fontSize="10" fontFamily="'IBM Plex Mono', monospace">
+        <text x="12" y="184" fill="#565e5f" fontSize="10.5" fontFamily="'IBM Plex Mono', monospace">
           低
         </text>
 
         {/* Animated gradient area sweep */}
         <g clipPath="url(#frictionAreaReveal)">
           <path
-            d={areaPath}
+            d={areaPath.replace(/185/g, '180')}
             fill="url(#frictionFill)"
             style={{
               opacity: revealed ? 1 : 0,
@@ -122,12 +125,12 @@ export function WorkflowFrictionChart({
           />
         </g>
 
-        {/* Animated spline stroke */}
+        {/* Animated terracotta-bronze spline stroke */}
         <path
           d={curvePath}
           fill="none"
-          stroke="#0f766e"
-          strokeWidth="2.5"
+          stroke="#d96b4d"
+          strokeWidth="2.4"
           strokeLinecap="round"
           pathLength={100}
           strokeDasharray="100"
@@ -141,6 +144,8 @@ export function WorkflowFrictionChart({
         {points.map((pt, idx) => {
           const isActive = idx === activeIdx;
           const isRisk = idx === 4;
+          const nodeColor = isRisk ? '#ab6d1c' : '#d96b4d';
+          const textHighlight = isRisk ? '#ab6d1c' : '#be5437';
           const revealDelayMs = 140 + idx * 240;
 
           return (
@@ -154,7 +159,7 @@ export function WorkflowFrictionChart({
             >
               <g
                 onClick={() => onSelect(idx)}
-                className="cursor-pointer outline-none transition-opacity duration-150 hover:opacity-85"
+                className="cursor-pointer outline-none transition-opacity duration-150 hover:opacity-80"
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => {
@@ -169,56 +174,60 @@ export function WorkflowFrictionChart({
                   x1={pt.x}
                   y1={pt.y}
                   x2={pt.x}
-                  y2="185"
-                  stroke={isActive ? (isRisk ? '#b5711d' : '#0f766e') : '#d4dddd'}
-                  strokeWidth={isActive ? '1.8' : '1'}
-                  strokeDasharray={isActive ? 'none' : '3 3'}
+                  y2="180"
+                  stroke={isActive ? nodeColor : '#cbc1b4'}
+                  strokeWidth={isActive ? '1.6' : '1'}
+                  strokeDasharray={isActive ? 'none' : '3 4'}
                 />
-                {/* Outer pulse ring on active */}
+
+                {/* Soft outer halo ring on active node */}
                 {isActive && (
                   <circle
                     cx={pt.x}
                     cy={pt.y}
-                    r="13"
-                    fill={isRisk ? '#b5711d' : '#0f766e'}
+                    r="14"
+                    fill={nodeColor}
                     fillOpacity="0.16"
                   />
                 )}
+
                 <circle
                   cx={pt.x}
                   cy={pt.y}
                   r={isActive ? '6.5' : '5'}
-                  fill={isActive ? (isRisk ? '#b5711d' : '#0f766e') : '#ffffff'}
-                  stroke={isRisk ? '#b5711d' : '#0f766e'}
+                  fill={isActive ? nodeColor : '#efe8dd'}
+                  stroke={nodeColor}
                   strokeWidth="2.2"
                 />
-                {/* Risk label above point */}
-                <rect
-                  x={pt.x - 38}
-                  y={pt.y - 34}
-                  width="76"
-                  height="20"
-                  rx="4"
-                  fill={isActive ? (isRisk ? '#b5711d' : '#072927') : '#ffffff'}
-                  stroke={isActive ? 'none' : '#d4dddd'}
-                />
+
+                {/* Clean editorial floating risk label (no clunky boxed pill) */}
                 <text
                   x={pt.x}
                   y={pt.y - 20}
                   textAnchor="middle"
-                  fill={isActive ? '#ffffff' : '#2f4344'}
-                  fontSize="10.5"
-                  fontWeight="600"
+                  fill={isActive ? textHighlight : '#565e5f'}
+                  fontSize={isActive ? '12' : '11'}
+                  fontWeight={isActive ? '700' : '500'}
                 >
                   {pt.risk}
                 </text>
+                {isActive && (
+                  <line
+                    x1={pt.x - 18}
+                    y1={pt.y - 14}
+                    x2={pt.x + 18}
+                    y2={pt.y - 14}
+                    stroke={nodeColor}
+                    strokeWidth="1.5"
+                  />
+                )}
 
-                {/* Stage label below axis */}
+                {/* Stage label below baseline */}
                 <text
                   x={pt.x}
-                  y="212"
+                  y="206"
                   textAnchor="middle"
-                  fill={isActive ? '#0c2021' : '#5a6f70'}
+                  fill={isActive ? '#1e2425' : '#565e5f'}
                   fontSize="12"
                   fontWeight={isActive ? '700' : '500'}
                 >
@@ -228,17 +237,6 @@ export function WorkflowFrictionChart({
             </g>
           );
         })}
-
-        {/* Legend note */}
-        <text
-          x="800"
-          y="22"
-          textAnchor="end"
-          fill="#5a6f70"
-          fontSize="10"
-        >
-          質性訪談整理之相對作業阻力趨勢（點擊節點切換）
-        </text>
       </svg>
     </div>
   );
@@ -675,7 +673,7 @@ export function SusBenchmarkChart({
   const scaleY = (val: number) =>
     bottomY - ((val - minVal) / (maxVal - minVal)) * (bottomY - topY);
 
-  const avgVal = 80;
+  const avgVal = 83;
   const benchVal = 68;
 
   return (
@@ -684,7 +682,7 @@ export function SusBenchmarkChart({
         viewBox="0 0 600 282"
         className="w-full min-w-[480px] h-auto"
         role="img"
-        aria-label="六位受測者 SUS 系統可用性直柱分佈圖，對照基準 68 分與平均 80.0 分"
+        aria-label="六位受測者 SUS 系統可用性直柱分佈圖，對照常用比較基準 68 分與平均 83.0 分"
       >
         <defs>
           <linearGradient id="susBarFill" x1="0" y1="0" x2="0" y2="1">
@@ -734,7 +732,7 @@ export function SusBenchmarkChart({
                 x={leftX - 10}
                 y={y + 3.5}
                 textAnchor="end"
-                fill="rgba(255,255,255,0.42)"
+                fill="rgba(255,255,255,0.68)"
                 fontSize="10"
                 fontFamily="'IBM Plex Mono', monospace"
               >
@@ -778,7 +776,7 @@ export function SusBenchmarkChart({
             fontSize="9.5"
             fontWeight="600"
           >
-            基準 68
+            常用基準 68
           </text>
         </g>
 
@@ -889,7 +887,7 @@ export function SusBenchmarkChart({
                 x={cx}
                 y={bottomY + 38}
                 textAnchor="middle"
-                fill={isSelected ? 'rgba(52,194,176,0.95)' : 'rgba(255,255,255,0.42)'}
+                fill={isSelected ? 'rgba(52,194,176,0.95)' : 'rgba(255,255,255,0.65)'}
                 fontSize="9.5"
               >
                 {item.sus >= 85 ? '優秀' : '良好'}
@@ -898,7 +896,7 @@ export function SusBenchmarkChart({
           );
         })}
 
-        {/* Average line 80.0 drawn on top */}
+        {/* Average line 83.0 drawn on top */}
         <g
           style={{
             opacity: revealed ? 1 : 0,
@@ -922,7 +920,7 @@ export function SusBenchmarkChart({
             fontSize="9.5"
             fontWeight="600"
           >
-            平均 80.0
+            平均 83.0
           </text>
         </g>
       </svg>
@@ -1174,8 +1172,8 @@ export function CrossoverSwimlaneChart() {
           <rect x="220" y="0" width="12" height="12" rx="3" fill="#2c4f7d" />
           <text x="238" y="10" fill="#2f4344" fontSize="11" fontWeight="500">Gemma 4 31B（開源／開放權重模型）</text>
 
-          <circle cx="480" cy="6" r="3" fill="#0f766e" />
-          <text x="490" y="10" fill="#5a6f70" fontSize="10.5">虛線代表第二階段對調，消除各局處人員寫作習慣之個體差異</text>
+          <circle cx="468" cy="6" r="3" fill="#0f766e" />
+          <text x="478" y="10" fill="#464e4f" fontSize="11.5">虛線代表第二階段交換模型，降低個人及業務差異的影響</text>
         </g>
       </svg>
     </div>
@@ -1431,6 +1429,377 @@ export function AgentOrchestrationSvg({
           );
         })}
       </svg>
+    </div>
+  );
+}
+
+const FUNNEL_STAGES = [
+  {
+    step: '01',
+    en: 'Raw Corpus',
+    num: 130000,
+    decimals: 0,
+    useGrouping: true,
+    unit: '份',
+    tag: '雲林縣府歷史公文',
+    title: '縣府局處與派出所公文母體',
+    detail: '匯集縣府各局處與第一線派出所歷年公文檔案，建立跨單位完整語料基礎。',
+    barFill: 'bg-[#d5dfeb]',
+  },
+  {
+    step: '02',
+    en: 'Seed Curation',
+    num: 5000,
+    decimals: 0,
+    useGrouping: true,
+    unit: '份',
+    tag: '僅嚴選 3.8% 寫得好種子',
+    title: '各局處標註好壞・SFT 微調',
+    detail: '請局處業務同仁標註公文品質好壞，嚴選 5,000 份高品質種子公文微調 Gemma 4 31B。',
+    barFill: 'bg-indigo',
+  },
+  {
+    step: '03',
+    en: 'Offline Eval Gate',
+    num: 87.8,
+    decimals: 1,
+    useGrouping: false,
+    unit: '分',
+    tag: '50 題基準 · L2 格式 0 失敗',
+    title: '鴻海研究院離線自測把關',
+    detail: '以函 25／簽 25 共 50 題基準執行自動評測，確認格式 100% 通過方核准進場。',
+    barFill: 'bg-accent',
+  },
+  {
+    step: '04',
+    en: 'Field Rollout',
+    num: 71,
+    decimals: 0,
+    useGrouping: false,
+    unit: '%',
+    tag: '70 人交叉測試多 27.2 個百分點',
+    title: '場域實測驗證並選為預設模型',
+    detail: '進入雲林縣府測試後低修改可採用率高於未微調基準，作為正式上線預設引擎選型依據。',
+    barFill: 'bg-forest',
+  },
+];
+
+/** Chapter 05 — Data-to-Gate Converging Funnel (130k -> 30k -> 50-case Eval Gate -> 71% Field A/B) */
+export function TrainingFunnelChart() {
+  const { ref, revealed } = useInViewReveal<HTMLDivElement>(0.18);
+
+  return (
+    <div ref={ref} className={`w-full ${revealed ? '' : 'chart-replay-reset'}`}>
+      {/* Desktop Horizontal Converging Funnel SVG */}
+      <div className="hidden md:block">
+        <svg
+          viewBox="0 0 1000 148"
+          className="h-auto w-full overflow-visible"
+          role="img"
+          aria-label="FoxBrain 訓練與把關收斂漏斗：130,000 份歷史公文經標註嚴選 5,000 份微調，通過鴻海研究院 50 題自測平均 87.8 分後進入場域實測取得 71% 即用率"
+        >
+          <defs>
+            <clipPath id="funnel-stage-1">
+              <rect
+                x="0"
+                y="0"
+                width={revealed ? 236 : 0}
+                height="148"
+                style={{ transition: 'width 620ms cubic-bezier(0.16, 1, 0.3, 1)' }}
+              />
+            </clipPath>
+            <clipPath id="funnel-stage-2">
+              <rect
+                x="248"
+                y="0"
+                width={revealed ? 242 : 0}
+                height="148"
+                style={{ transition: 'width 620ms cubic-bezier(0.16, 1, 0.3, 1) 140ms' }}
+              />
+            </clipPath>
+            <clipPath id="funnel-stage-3">
+              <rect
+                x="498"
+                y="0"
+                width={revealed ? 244 : 0}
+                height="148"
+                style={{ transition: 'width 620ms cubic-bezier(0.16, 1, 0.3, 1) 280ms' }}
+              />
+            </clipPath>
+            <clipPath id="funnel-stage-4">
+              <rect
+                x="748"
+                y="0"
+                width={revealed ? 252 : 0}
+                height="148"
+                style={{ transition: 'width 620ms cubic-bezier(0.16, 1, 0.3, 1) 420ms' }}
+              />
+            </clipPath>
+          </defs>
+
+          {/* Subtle horizontal center datum line */}
+          <line
+            x1="8"
+            y1="74"
+            x2="994"
+            y2="74"
+            stroke="rgba(26, 35, 43, 0.08)"
+            strokeDasharray="4 4"
+            strokeWidth="1"
+          />
+
+          {/* Stage 1: 130,000 Raw Corpus */}
+          <g clipPath="url(#funnel-stage-1)">
+            <polygon
+              points="6,14 226,34 226,114 6,134"
+              fill="#d7e1ed"
+              stroke="#7e97b8"
+              strokeWidth="1.25"
+            />
+            <text
+              x="116"
+              y="70"
+              textAnchor="middle"
+              fill="#19283a"
+              fontSize="14"
+              fontWeight="700"
+              fontFamily="'IBM Plex Mono', monospace"
+            >
+              130,000 份
+            </text>
+            <text
+              x="116"
+              y="90"
+              textAnchor="middle"
+              fill="#3e546e"
+              fontSize="11.5"
+              fontWeight="600"
+            >
+              縣府歷史公文母體
+            </text>
+          </g>
+
+          {/* Connector 1 -> 2 */}
+          <g
+            style={{
+              opacity: revealed ? 1 : 0,
+              transition: 'opacity 360ms ease 200ms',
+            }}
+          >
+            <text
+              x="244"
+              y="22"
+              textAnchor="middle"
+              fill="#2c4f7d"
+              fontSize="10.5"
+              fontWeight="600"
+              fontFamily="'IBM Plex Mono', monospace"
+            >
+              標註嚴選 3.8%
+            </text>
+            <path
+              d="M 232 74 L 254 74 M 249 69 L 255 74 L 249 79"
+              fill="none"
+              stroke="#2c4f7d"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+
+          {/* Stage 2: 30,000 Curated Seed Corpus */}
+          <g clipPath="url(#funnel-stage-2)">
+            <polygon
+              points="260,34 478,46 478,102 260,114"
+              fill="#2c4f7d"
+            />
+            <text
+              x="369"
+              y="70"
+              textAnchor="middle"
+              fill="#ffffff"
+              fontSize="14"
+              fontWeight="700"
+              fontFamily="'IBM Plex Mono', monospace"
+            >
+              5,000 份
+            </text>
+            <text
+              x="369"
+              y="89"
+              textAnchor="middle"
+              fill="rgba(255,255,255,0.82)"
+              fontSize="11.5"
+              fontWeight="500"
+            >
+              優良種子微調訓練
+            </text>
+          </g>
+
+          {/* Eval Gate Divider Marker */}
+          <g
+            style={{
+              opacity: revealed ? 1 : 0,
+              transition: 'opacity 360ms ease 320ms',
+            }}
+          >
+            <line
+              x1="494"
+              y1="26"
+              x2="494"
+              y2="122"
+              stroke="#16776c"
+              strokeDasharray="3 3"
+              strokeWidth="1.5"
+            />
+            <text
+              x="494"
+              y="18"
+              textAnchor="middle"
+              fill="#16776c"
+              fontSize="10.5"
+              fontWeight="700"
+              fontFamily="'IBM Plex Mono', monospace"
+            >
+              EVAL GATE
+            </text>
+            <path
+              d="M 483 74 L 505 74 M 500 69 L 506 74 L 500 79"
+              fill="none"
+              stroke="#16776c"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+
+          {/* Stage 3: 50-Case Offline Benchmark */}
+          <g clipPath="url(#funnel-stage-3)">
+            <polygon
+              points="510,46 728,51 728,97 510,102"
+              fill="#16776c"
+            />
+            <text
+              x="619"
+              y="70"
+              textAnchor="middle"
+              fill="#ffffff"
+              fontSize="13.5"
+              fontWeight="700"
+              fontFamily="'IBM Plex Mono', monospace"
+            >
+              50 題 · 87.8 分
+            </text>
+            <text
+              x="619"
+              y="88"
+              textAnchor="middle"
+              fill="rgba(255,255,255,0.86)"
+              fontSize="11"
+              fontWeight="500"
+            >
+              L2 格式 100% 過關
+            </text>
+          </g>
+
+          {/* Connector 3 -> 4 */}
+          <g
+            style={{
+              opacity: revealed ? 1 : 0,
+              transition: 'opacity 360ms ease 460ms',
+            }}
+          >
+            <text
+              x="744"
+              y="22"
+              textAnchor="middle"
+              fill="#122c2a"
+              fontSize="10.5"
+              fontWeight="600"
+              fontFamily="'IBM Plex Mono', monospace"
+            >
+              核准進場
+            </text>
+            <path
+              d="M 733 74 L 755 74 M 750 69 L 756 74 L 750 79"
+              fill="none"
+              stroke="#122c2a"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+
+          {/* Stage 4: 70-User Field Launch */}
+          <g clipPath="url(#funnel-stage-4)">
+            <polygon
+              points="760,51 994,54 994,94 760,97"
+              fill="#122c2a"
+              stroke="#34d399"
+              strokeWidth="1.2"
+            />
+            <text
+              x="877"
+              y="70"
+              textAnchor="middle"
+              fill="#5eead4"
+              fontSize="13.5"
+              fontWeight="700"
+              fontFamily="'IBM Plex Mono', monospace"
+            >
+              70 人 · 71% 即用
+            </text>
+            <text
+              x="877"
+              y="88"
+              textAnchor="middle"
+              fill="rgba(255,255,255,0.85)"
+              fontSize="11"
+              fontWeight="500"
+            >
+              場域定案正式上線
+            </text>
+          </g>
+        </svg>
+      </div>
+
+      {/* Aligned 4-Column Details (also serves as clean stacked flow on mobile) */}
+      <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+        {FUNNEL_STAGES.map((stage, idx) => (
+          <div
+            key={stage.step}
+            className="border-t border-ink/12 pt-4 md:border-t-0 md:pt-0"
+          >
+            <div className="flex items-center gap-2 md:hidden">
+              <span className={`h-2.5 w-2.5 rounded-full ${stage.barFill}`} aria-hidden="true" />
+              <span className="font-mono text-[11px] font-semibold text-ink/55">
+                STAGE {stage.step} · {stage.en}
+              </span>
+            </div>
+            <p className="hidden font-mono text-[11px] font-semibold text-ink/50 md:block">
+              STAGE {stage.step} · {stage.en}
+            </p>
+
+            <p className="mt-2 font-mono text-2xl leading-none font-bold tracking-tight text-ink tabular-nums sm:text-[26px]">
+              <CountUpNumber
+                target={stage.num}
+                decimals={stage.decimals}
+                useGrouping={stage.useGrouping}
+                active={revealed}
+                delayMs={idx * 120}
+                durationMs={1050}
+              />
+              <span className="ml-1 text-sm font-normal text-ink/60">{stage.unit}</span>
+            </p>
+
+            <p className="mt-1.5 font-mono text-[11px] font-semibold text-accent">
+              {stage.tag}
+            </p>
+            <p className="mt-2 text-sm font-bold text-ink">{stage.title}</p>
+            <p className="mt-1.5 text-[13px] leading-[1.75] text-ink-body">{stage.detail}</p>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

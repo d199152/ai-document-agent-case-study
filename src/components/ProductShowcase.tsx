@@ -25,6 +25,47 @@ const FOLLOWUP_CHECKLIST = [
   { num: '05', label: '執行期程' },
 ];
 
+type DiffSegment = { text: string; changed?: boolean };
+
+const INLINE_EDIT_DIFFS: Record<InlineEditMode['key'], DiffSegment[]> = {
+  concise: [
+    { text: '四、活動當' },
+    { text: '日將提前到場，完成', changed: true },
+    { text: '設備' },
+    { text: '測試與', changed: true },
+    { text: '場地' },
+    { text: '確認。', changed: true },
+  ],
+  expand: [
+    { text: '四、活動當' },
+    { text: '日將指派人員提前進場，逐項測試', changed: true },
+    { text: '電腦、' },
+    { text: '簡報筆、', changed: true },
+    { text: '麥克風' },
+    { text: '及無線網路連線狀態，', changed: true },
+    { text: '並確認' },
+    { text: '座位與動線配置無誤，俾利課程順利進行。', changed: true },
+  ],
+  rewrite: [
+    { text: '四、' },
+    { text: '為避免影響課程進行，本機關同仁將於活動開始前到場協助', changed: true },
+    { text: '設備' },
+    { text: '檢測與', changed: true },
+    { text: '場地' },
+    { text: '複核事宜。', changed: true },
+  ],
+  polish: [
+    { text: '四、活動當' },
+    { text: '日本機關將提前派員赴現場，辦理', changed: true },
+    { text: '電腦' },
+    { text: '及', changed: true },
+    { text: '麥克風等設備' },
+    { text: '檢測與', changed: true },
+    { text: '場地' },
+    { text: '整備確認事宜。', changed: true },
+  ],
+};
+
 export function ProductShowcase({ onInspect }: ProductShowcaseProps) {
   const [selectedMode, setSelectedMode] = useState<InlineEditMode['key']>('polish');
   const activeMode =
@@ -265,7 +306,7 @@ export function ProductShowcase({ onInspect }: ProductShowcaseProps) {
                   <p className="mt-1 text-lg font-bold text-ink">
                     互動體驗｜模擬局部段落編修
                   </p>
-                  <p className="mt-1 text-xs text-ink-muted">
+                  <p className="mt-1 text-[13px] text-ink-muted">
                     點選編修模式，對照實機選取文字如何轉換為正式公文語體（示意範例）。
                   </p>
                 </div>
@@ -320,25 +361,53 @@ export function ProductShowcase({ onInspect }: ProductShowcaseProps) {
                 </div>
 
                 <div className="rounded-xl border border-terracotta/40 bg-ivory p-7 studio-shadow-soft sm:p-9">
-                  <div className="flex items-center justify-between border-b border-line pb-3">
+                  <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
                     <span className="font-mono text-[11px] font-semibold text-terracotta">
                       AFTER · {activeMode.label}（{activeMode.desc}）
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-accent">
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      已套用
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="rounded bg-terracotta/12 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-terracotta tabular-nums">
+                        {activeMode.result.length - INLINE_EDIT_ORIGINAL.length > 0
+                          ? `+${activeMode.result.length - INLINE_EDIT_ORIGINAL.length} 字`
+                          : activeMode.result.length - INLINE_EDIT_ORIGINAL.length < 0
+                            ? `${activeMode.result.length - INLINE_EDIT_ORIGINAL.length} 字`
+                            : '同字數'}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-accent">
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        已套用
+                      </span>
+                    </div>
                   </div>
                   <p
                     key={activeMode.key}
                     className="mt-6 animate-soft-in font-serif text-lg leading-[1.95] text-ink"
                   >
-                    {activeMode.result}
+                    {(INLINE_EDIT_DIFFS[activeMode.key] ?? [{ text: activeMode.result }]).map(
+                      (seg, idx) =>
+                        seg.changed ? (
+                          <span
+                            key={`${activeMode.key}-${idx}`}
+                            className="proof-diff-mark"
+                            style={{ animationDelay: `${Math.min(idx * 55, 220)}ms` }}
+                          >
+                            {seg.text}
+                          </span>
+                        ) : (
+                          <span key={`${activeMode.key}-${idx}`}>{seg.text}</span>
+                        ),
+                    )}
                   </p>
                 </div>
               </div>
 
-              <p className="mt-5 text-xs text-ink-muted">{activeMode.note}</p>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-ink-muted">
+                <p>{activeMode.note}</p>
+                <span className="inline-flex items-center gap-2 text-xs font-medium text-ink-body">
+                  <span className="inline-block h-2.5 w-4 rounded-[2px] border-b-2 border-terracotta bg-terracotta/26" aria-hidden="true" />
+                  標示處為相較原句之修訂用語
+                </span>
+              </div>
             </div>
           </Reveal>
         </div>
@@ -440,8 +509,49 @@ export function ProductShowcase({ onInspect }: ProductShowcaseProps) {
                 </div>
               </div>
             </div>
+            <div className="mt-20 border-t border-line pt-14">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="font-editorial text-lg italic text-terracotta">
+                    Product Reflection
+                  </p>
+                  <h3 className="mt-1.5 text-2xl font-bold text-ink sm:text-3xl">
+                    從模型能力到真實工作價值
+                  </h3>
+                </div>
+                <p className="text-xs text-ink-muted">產品實踐與後續思考</p>
+              </div>
+
+              <div className="mt-9 grid gap-8 border-b border-line pb-12 md:grid-cols-3 md:gap-10">
+                <div>
+                  <p className="font-mono text-xs font-semibold text-terracotta">
+                    01｜產品價值
+                  </p>
+                  <p className="mt-2.5 text-sm leading-[1.85] text-ink-body">
+                    生成品質只是起點。AI 能否減少承辦人的資訊整理、起草與修改成本，才是衡量產品價值的重要依據。
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono text-xs font-semibold text-terracotta">
+                    02｜產品決策
+                  </p>
+                  <p className="mt-2.5 text-sm leading-[1.85] text-ink-body">
+                    透過真實使用情境與使用者回饋，評估不同模型在特定行政場景下的適用性，作為持續迭代的依據。
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono text-xs font-semibold text-terracotta">
+                    03｜後續發展
+                  </p>
+                  <p className="mt-2.5 text-sm leading-[1.85] text-ink-body">
+                    從單一政府場域走向跨機關拓展，持續改善生成效率、資訊完整性及既有行政系統整合能力。
+                  </p>
+                </div>
+              </div>
+            </div>
           </Reveal>
-          <div className="mt-16">
+
+          <div className="mt-14">
             <WavyCue href="#overview" label="Back To Top" />
           </div>
         </div>

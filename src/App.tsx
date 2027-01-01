@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Download, Menu } from 'lucide-react';
 import {
   PDF_DOWNLOAD_URL,
@@ -13,13 +13,22 @@ import { ValidationSection } from './components/ValidationSection';
 import { MultiAgentBlueprint } from './components/MultiAgentBlueprint';
 import { ExperimentSection } from './components/ExperimentSection';
 import { ProductShowcase } from './components/ProductShowcase';
+import { RecognitionSection } from './components/RecognitionSection';
 import { LightboxModal } from './components/LightboxModal';
 import { ChapterDrawer } from './components/ChapterDrawer';
-import { ChapterHeaderRule, SideChapterRail, WavyCue } from './components/EditorialChrome';
+import { WorkflowResearchSpread } from './components/WorkflowResearchSpread';
+import {
+  ChapterHeaderRule,
+  EditorialTicker,
+  SideChapterRail,
+  WavyCue,
+} from './components/EditorialChrome';
 import { PaperTextureOverlay } from './components/PaperTexture';
 import { Reveal } from './components/Reveal';
 import { StageCurtain } from './components/StageCurtain';
 import editorialOpportunityBanner from './assets/images/editorial_opportunity_banner_1798633695336.jpg';
+import personaNewcomerPortrait from './assets/images/persona_newcomer_portrait_1798809208005.jpg';
+import personaVeteranPortrait from './assets/images/persona_veteran_portrait_1798809208158.jpg';
 import {
   InsightIllustration,
   PersonaDiagram,
@@ -29,21 +38,64 @@ import {
 const NAV_LINKS = [
   { id: 'overview', label: '概覽' },
   { id: 'research', label: '探索研究' },
-  { id: 'validation', label: '架構驗證' },
+  { id: 'multi-agent', label: '架構與驗證' },
   { id: 'experiment', label: '上線實驗' },
   { id: 'design', label: '產品設計' },
 ];
 
 const INSIGHT_ART: Array<'archive' | 'ratio' | 'seal'> = ['archive', 'ratio', 'seal'];
 const INSIGHT_EN = ['Inherited Know-how', 'Reuse First', 'Accuracy Over Fluency'];
+const TICKER_ITEMS = [
+  '雲林縣政府 23 局處導入',
+  '第 9 屆政府服務獎',
+  '8 家主流媒體報導',
+  'FOXCONN CITYGPT',
+  '20 分鐘 → 2 分鐘',
+  '4 縣市＋3 中央機關洽詢',
+  '三代理人協作架構',
+];
+
+const FOREST_RGB: [number, number, number] = [14, 37, 36]; // #0e2524
+const NIGHT_RGB: [number, number, number] = [18, 28, 29]; // #121c1d
+const EXP_LIGHT_RGB: [number, number, number] = [230, 236, 244]; // #e6ecf4
+
+function clamp01(v: number) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function smoothstep(t: number) {
+  const c = clamp01(t);
+  return c * c * (3 - 2 * c);
+}
+
+function lerp(a: number, b: number, t: number) {
+  return a + (b - a) * t;
+}
+
+function mixRgb(
+  a: [number, number, number],
+  b: [number, number, number],
+  t: number,
+): [number, number, number] {
+  return [
+    Math.round(lerp(a[0], b[0], t)),
+    Math.round(lerp(a[1], b[1], t)),
+    Math.round(lerp(a[2], b[2], t)),
+  ];
+}
 
 export default function App() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const washRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+
   const [activeNav, setActiveNav] = useState('overview');
   const [scrollProgress, setScrollProgress] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [lightboxItem, setLightboxItem] = useState<ScreenshotItem | null>(null);
   const [activeWorkflowIdx, setActiveWorkflowIdx] = useState(3);
   const [bannerOffset, setBannerOffset] = useState(0);
+  const [dualUiOffset, setDualUiOffset] = useState(0);
   const [onDarkStage, setOnDarkStage] = useState(false);
   const [canvasBg, setCanvasBg] = useState('#fcfaf7');
   const [canvasWash, setCanvasWash] = useState('rgba(217, 107, 77, 0.08)');
@@ -64,8 +116,8 @@ export default function App() {
         'overview',
         'research',
         'audience',
-        'validation',
         'multi-agent',
+        'validation',
         'experiment',
         'design',
       ];
@@ -86,9 +138,7 @@ export default function App() {
           isDark = true;
         }
       });
-      setOnDarkStage(isDark);
-
-      // Smoothly morph the full-page paper background & ambient wash across light chapters
+      // Smoothly morph light chapters via existing data-bg engine
       const bgBands = document.querySelectorAll<HTMLElement>('[data-bg]');
       const probeY = window.innerHeight * 0.46;
       let matchedBg = '#fcfaf7';
@@ -104,6 +154,78 @@ export default function App() {
         }
       });
 
+      // Continuous scroll-linked color morph for Chapter 03 (#multi-agent -> forest) & Chapter 04 (#validation -> night)
+      const vh = window.innerHeight;
+      const multiEl = document.getElementById('multi-agent');
+      const valEl = document.getElementById('validation');
+      let overriddenRgb: [number, number, number] | null = null;
+      let darkMorphAmount = 0;
+
+      if (multiEl && valEl) {
+        const multiRect = multiEl.getBoundingClientRect();
+        const valRect = valEl.getBoundingClientRect();
+
+        if (prefersReduced) {
+          if (multiRect.top <= vh * 0.5 && valRect.bottom >= vh * 0.5) {
+            overriddenRgb = valRect.top <= vh * 0.5 ? NIGHT_RGB : FOREST_RGB;
+            darkMorphAmount = 1;
+            isDark = true;
+          }
+        } else if (multiRect.top < vh * 0.9 && valRect.bottom > vh * 0.2) {
+          const audienceLightRgb: [number, number, number] = [231, 240, 238]; // #e7f0ee
+          const enterT = smoothstep((vh * 0.9 - multiRect.top) / (vh * 0.56));
+          const toNightT = smoothstep((vh * 0.88 - valRect.top) / (vh * 0.62));
+          const exitT = smoothstep((vh * 0.78 - valRect.bottom) / (vh * 0.54));
+
+          // 1) Audience mist (#e7f0ee) -> Forest (#0e2524) on entering Chapter 03
+          let current = mixRgb(audienceLightRgb, FOREST_RGB, enterT);
+          // 2) Forest (#0e2524) -> Night (#121c1d) sliding into Chapter 04
+          if (toNightT > 0) {
+            current = mixRgb(current, NIGHT_RGB, toNightT);
+          }
+          // 3) Night (#121c1d) -> Light slate (#e6ecf4) exiting Chapter 04 into Chapter 05
+          if (exitT > 0) {
+            current = mixRgb(current, EXP_LIGHT_RGB, exitT);
+          }
+
+          overriddenRgb = current;
+          darkMorphAmount = enterT * (1 - exitT);
+          isDark = darkMorphAmount > 0.48 || isDark;
+        }
+      }
+
+      if (rootRef.current) {
+        if (overriddenRgb) {
+          const rgbStr = `rgb(${overriddenRgb[0]}, ${overriddenRgb[1]}, ${overriddenRgb[2]})`;
+          rootRef.current.style.transition = 'none';
+          rootRef.current.style.backgroundColor = rgbStr;
+        } else {
+          rootRef.current.style.transition = '';
+          rootRef.current.style.backgroundColor = matchedBg;
+        }
+      }
+
+      if (headerRef.current) {
+        if (overriddenRgb) {
+          headerRef.current.style.transition = 'border-color 300ms ease, color 300ms ease';
+          headerRef.current.style.backgroundColor = `rgba(${overriddenRgb[0]}, ${overriddenRgb[1]}, ${overriddenRgb[2]}, 0.9)`;
+        } else {
+          headerRef.current.style.transition = '';
+          headerRef.current.style.backgroundColor = isDark
+            ? 'rgba(18, 28, 29, 0.88)'
+            : `${matchedBg}e6`;
+        }
+      }
+
+      if (washRef.current) {
+        washRef.current.style.opacity = overriddenRgb
+          ? (1 - darkMorphAmount).toFixed(3)
+          : isDark
+            ? '0'
+            : '1';
+      }
+
+      setOnDarkStage(isDark);
       setCanvasBg(matchedBg);
       setCanvasWash(matchedWash);
       setWashShift(matchedIdx % 2 === 0 ? -10 : 12);
@@ -114,6 +236,13 @@ export default function App() {
           const rect = oppEl.getBoundingClientRect();
           const progress = (window.innerHeight * 0.5 - (rect.top + rect.height * 0.5)) * 0.14;
           setBannerOffset(Math.max(-60, Math.min(60, progress)));
+        }
+
+        const dualEl = document.getElementById('dual-ui-showcase');
+        if (dualEl) {
+          const rect = dualEl.getBoundingClientRect();
+          const offset = (window.innerHeight * 0.5 - (rect.top + rect.height * 0.5)) * 0.11;
+          setDualUiOffset(Math.max(-42, Math.min(42, offset)));
         }
       }
     };
@@ -135,6 +264,7 @@ export default function App() {
 
   return (
     <div
+      ref={rootRef}
       className="relative min-h-screen text-ink paper-grain canvas-morph"
       style={{ backgroundColor: canvasBg }}
     >
@@ -144,6 +274,7 @@ export default function App() {
         aria-hidden="true"
       >
         <div
+          ref={washRef}
           className="ambient-wash absolute -top-[18%] left-[12%] h-[68vh] w-[68vw] rounded-full blur-[120px]"
           style={{
             backgroundColor: canvasWash,
@@ -158,6 +289,7 @@ export default function App() {
 
       {/* Top Bar: Dynamically adapts color mood when crossing dark/light chapters */}
       <header
+        ref={headerRef}
         className={`sticky top-0 z-40 border-b backdrop-blur-md canvas-morph ${
           onDarkStage
             ? 'border-white/12 text-white'
@@ -180,7 +312,7 @@ export default function App() {
               const isActive =
                 activeNav === link.id ||
                 (link.id === 'research' && activeNav === 'audience') ||
-                (link.id === 'validation' && activeNav === 'multi-agent');
+                (link.id === 'multi-agent' && activeNav === 'validation');
               return (
                 <a
                   key={link.id}
@@ -244,6 +376,9 @@ export default function App() {
         {/* SEAMLESS SUNLIT DOCUMENT DESK COVER */}
         <HeroPoster />
 
+        {/* THIN EDITORIAL TICKER RIBBON */}
+        <EditorialTicker items={TICKER_ITEMS} />
+
         {/* PROJECT BRIEF & ROLE: Open Asymmetric Magazine Spread */}
         <section
           id="story"
@@ -255,46 +390,64 @@ export default function App() {
             <Reveal>
               <ChapterHeaderRule num="00" label="專案背景與角色" italicEn="Overview & Role" />
 
-              <div className="mt-14 grid gap-12 lg:grid-cols-12 lg:gap-16">
+              <div className="mt-14 grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-14">
                 <div className="lg:col-span-4">
                   <p className="text-xs font-semibold tracking-wider text-terracotta">
-                    我的角色定位
+                    專案概覽與個人角色
                   </p>
-                  <h2 className="mt-3 text-3xl font-bold leading-snug tracking-tight text-ink">
-                    從問題定義到
+                  <h2 className="mt-2.5 text-3xl font-bold leading-snug tracking-tight text-ink">
+                    從產品定義到
                     <br />
-                    場域驗證的產品主導
+                    場域落地
                   </h2>
                   <div className="mt-5 h-[2px] w-8 bg-ink" aria-hidden="true" />
-                  <p className="font-editorial mt-8 text-2xl leading-snug italic text-ink-muted/85">
-                    Product
-                    <br />
-                    Leadership
+                  <p className="font-mono mt-5 text-[10px] font-semibold tracking-[0.16em] text-ink-muted uppercase">
+                    CASE FILE · YL-2026-V6
+                  </p>
+                  <p className="font-mono mt-2.5 text-xs leading-relaxed font-semibold text-terracotta">
+                    Product Management × UX Design × AI Agent Design
+                  </p>
+                  <p className="mt-3 text-[13px] leading-[1.7] text-ink-body">
+                    除底層模型訓練外，端到端主導產品交付。
                   </p>
                 </div>
 
                 <div className="lg:col-span-8">
-                  <p className="font-serif text-[clamp(1.35rem,2.3vw,1.82rem)] leading-[1.68] font-medium text-ink">
-                    鴻海 CityGPT 的政務 AI 產品，以雲林縣政府為導入場域，協助第一線承辦人完成公文草稿，並完整保留人工審核與行政裁量。
+                  <p className="font-serif text-[clamp(1.25rem,2.1vw,1.65rem)] leading-[1.7] font-medium text-ink">
+                    結合鴻海自研模型與 CityGPT 平台，依據行政規範與第一線情境打造 AI 公文代理人，並於雲林縣府正式導入。
                   </p>
 
-                  <div className="mt-12 grid gap-10 border-t border-line pt-10 sm:grid-cols-2">
+                  <div className="mt-9 grid gap-x-10 gap-y-7 border-t border-line pt-8 sm:grid-cols-2">
                     <div>
-                      <p className="font-mono text-[11px] tracking-wider text-terracotta uppercase">
-                        01 / Core Responsibilities
+                      <p className="font-mono text-xs font-semibold tracking-wider text-terracotta">
+                        01｜產品策略
                       </p>
-                      <p className="mt-2 text-sm font-bold text-ink">我的核心職責</p>
-                      <p className="mt-3 text-[15px] leading-[1.85] text-ink-body">
-                        主導產品方向與功能優先順序，經團隊會報確認後推動；設計代理人提示詞與互動邏輯，並參與使用者訪談與驗證、UI/UX 設計，以 AI 輔助開發初期原型。
+                      <p className="mt-2 text-[15px] leading-[1.82] text-ink-body">
+                        依研究洞察與場域需求，主導產品定位、功能規劃、取捨與發展優先順序。
                       </p>
                     </div>
                     <div>
-                      <p className="font-mono text-[11px] tracking-wider text-terracotta uppercase">
-                        02 / Rollout &amp; Evaluation
+                      <p className="font-mono text-xs font-semibold tracking-wider text-terracotta">
+                        02｜AI 代理人設計
                       </p>
-                      <p className="mt-2 text-sm font-bold text-ink">跨單位推進與評估</p>
-                      <p className="mt-3 text-[15px] leading-[1.85] text-ink-body">
-                        規劃上線後的模型比較與評估指標，並跨單位推進場域導入與教育訓練，確保研究成果能落地轉化為產品迭代決策。
+                      <p className="mt-2 text-[15px] leading-[1.82] text-ink-body">
+                        定義多代理人任務分工、提示詞邏輯與輸出護欄，轉化行政流程為協作機制。
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-mono text-xs font-semibold tracking-wider text-terracotta">
+                        03｜體驗與原型
+                      </p>
+                      <p className="mt-2 text-[15px] leading-[1.82] text-ink-body">
+                        負責互動流程、資訊架構與 UI/UX，並透過 AI 開發原型加速概念驗證。
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-mono text-xs font-semibold tracking-wider text-terracotta">
+                        04｜驗證與迭代
+                      </p>
+                      <p className="mt-2 text-[15px] leading-[1.82] text-ink-body">
+                        規劃可用性測試、模型比較與評估指標，推動跨單位導入與產品持續優化。
                       </p>
                     </div>
                   </div>
@@ -302,8 +455,11 @@ export default function App() {
               </div>
 
               {/* Layered Overlap Composite Layout — balanced symmetrically between left & right grid margins */}
-              <figure className="relative mt-14 w-full pb-14 lg:mt-16 lg:pb-20">
-                <div className="lg:ml-auto lg:w-[84%]">
+              <figure id="dual-ui-showcase" className="relative mt-14 w-full pb-14 lg:mt-16 lg:pb-20">
+                <div
+                  className="will-change-transform lg:ml-auto lg:w-[84%]"
+                  style={{ transform: `translate3d(0, ${(-dualUiOffset * 0.36).toFixed(1)}px, 0)` }}
+                >
                   {/* Base UI Label */}
                   <div className="mb-2.5 text-xs">
                     <span className="font-mono font-semibold tracking-wider text-ink/80">01 / 公文系統界接外掛版</span>
@@ -328,7 +484,10 @@ export default function App() {
                 </div>
 
                 {/* Overlapping Workflow UI anchored flush to the left grid margin */}
-                <div className="pointer-events-none absolute -bottom-8 left-0 z-20 w-[68%] max-w-[640px] sm:-bottom-12 lg:-bottom-16">
+                <div
+                  className="pointer-events-none absolute -bottom-8 left-0 z-20 w-[68%] max-w-[640px] will-change-transform sm:-bottom-12 lg:-bottom-16"
+                  style={{ transform: `translate3d(0, ${dualUiOffset.toFixed(1)}px, 0)` }}
+                >
                   {/* Overlapping Card Label */}
                   <div className="pointer-events-auto mb-2.5 text-xs">
                     <span className="font-mono font-semibold tracking-wider text-terracotta">02 / 網頁版工作台</span>
@@ -383,42 +542,8 @@ export default function App() {
               </div>
             </Reveal>
 
-            {/* Interactive SVG Friction Curve Blueprint on Crisp Ivory Sheet */}
-            <div className="mt-14 rounded-2xl border border-line bg-ivory p-6 studio-shadow-soft sm:p-10">
-              <div className="flex flex-wrap items-baseline justify-between gap-3 pb-4">
-                <h3 className="text-lg font-bold text-ink">現行公文五階段作業阻力與退件風險圖</h3>
-                <span className="text-xs text-ink-muted">點擊圖上任一節點查看訪談觀察</span>
-              </div>
-
-              <WorkflowFrictionChart
-                activeIdx={activeWorkflowIdx}
-                onSelect={setActiveWorkflowIdx}
-              />
-
-              <div
-                key={currentStage.step}
-                className="mt-6 grid gap-6 border-t border-line pt-6 animate-soft-in sm:grid-cols-12 sm:items-center"
-              >
-                <div className="sm:col-span-8">
-                  <p className="text-sm font-bold text-ink">
-                    {currentStage.step} · {currentStage.title}（{currentStage.short}）
-                  </p>
-                  <p className="mt-2 text-[15px] leading-[1.8] text-ink-body">
-                    {currentStage.detail}
-                  </p>
-                </div>
-                <div className="sm:col-span-4 sm:border-l sm:border-line sm:pl-6">
-                  <p className="text-xs text-ink-muted">觀察重點</p>
-                  <p
-                    className={`mt-1 text-sm font-semibold ${
-                      activeWorkflowIdx === 4 ? 'text-ochre' : 'text-accent'
-                    }`}
-                  >
-                    {currentStage.signal}
-                  </p>
-                </div>
-              </div>
-            </div>
+            {/* Open Editorial Friction Curve Spread with Proposal A/B Toggle */}
+            <WorkflowResearchSpread />
 
             {/* 3 Research Insights — Balanced Editorial 3-Column Spread */}
             <div className="mt-20">
@@ -439,9 +564,13 @@ export default function App() {
               <div className="mt-12 grid gap-10 md:grid-cols-3 md:gap-12">
                 {RESEARCH_INSIGHTS.map((insight, i) => (
                   <Reveal key={insight.index} delayMs={i * 70} className="flex">
-                    <article className="group flex w-full flex-col border-t-2 border-line pt-7 transition-colors duration-200 hover:border-terracotta">
+                    <article className="group relative flex w-full flex-col border-t-2 border-line pt-7 transition-colors duration-300">
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-[2px] left-0 h-[2px] w-full origin-left scale-x-0 bg-terracotta transition-transform duration-500 ease-out group-hover:scale-x-100"
+                      />
                       <div className="flex items-baseline justify-between gap-4">
-                        <span className="font-mono text-xs font-semibold text-terracotta tabular-nums">
+                        <span className="font-editorial text-2xl leading-none font-semibold italic text-terracotta tabular-nums">
                           {insight.index}
                         </span>
                         <span className="font-editorial text-sm italic text-ink-muted">
@@ -453,10 +582,10 @@ export default function App() {
                         <InsightIllustration kind={INSIGHT_ART[i]} />
                       </div>
 
-                      <h4 className="text-xl font-bold leading-snug text-ink">
+                      <h4 className="font-serif text-[1.38rem] leading-[1.4] font-bold tracking-tight text-ink">
                         {insight.title}
                       </h4>
-                      <p className="mt-3 w-full max-w-[280px] text-[15px] leading-[1.85] text-ink-body">
+                      <p className="mt-3.5 w-full max-w-[300px] text-[15px] leading-[1.85] text-ink-body">
                         {insight.body}
                       </p>
                     </article>
@@ -465,7 +594,7 @@ export default function App() {
               </div>
             </div>
 
-            <p className="mt-12 text-xs text-ink-muted">
+            <p className="mt-12 text-[13px] text-ink-muted">
               初期研究：涵蓋六位不同業務承辦人之深度操作與訪談，探索洞察與原型驗證相互對照。
             </p>
           </div>
@@ -517,7 +646,7 @@ export default function App() {
         >
           <div className="mx-auto max-w-[1280px] px-6 pt-24 pb-14 sm:px-10 lg:px-14 lg:pt-32">
             <Reveal>
-              <ChapterHeaderRule num="02" label="目標族群定義" italicEn="Target Audience" />
+              <ChapterHeaderRule num="02" label="目標族群與產品策略" italicEn="Target Audience & Strategy" />
 
               <div className="mt-12 grid gap-8 lg:grid-cols-12 lg:items-end">
                 <div className="lg:col-span-7">
@@ -595,7 +724,7 @@ export default function App() {
                   <div>
                     <p className="font-bold text-ink">產品需求</p>
                     <p className="mt-1">
-                      優先支援歷稿沿用與指定區段的修訂；只有案件資訊不足時才追問，使 AI 的作業成本低於原有的處理方式。
+                      支援上傳既有歷稿，並可串接公文系統搜尋前案文案、文號與附件，優先進行歷稿沿用與指定區段修訂；僅在案件資訊不足時才追問，使 AI 的作業成本低於原有的處理方式。
                     </p>
                   </div>
                 </div>
@@ -605,31 +734,119 @@ export default function App() {
 
           <div className="bg-transparent py-20 lg:py-24">
             <div className="mx-auto max-w-[1280px] px-6 sm:px-10 lg:px-14">
-              <p className="font-editorial text-lg italic text-terracotta">Product Positioning</p>
-              <p className="mt-4 max-w-4xl font-serif text-[clamp(1.35rem,2.4vw,1.9rem)] leading-[1.62] font-medium text-ink">
-                不只是一個公文生成器，而是一個協助承辦人完成公文、透過行政知識引導並保留人工審核的 AI 工作助手。
-              </p>
-              <p className="mt-4 text-xs text-ink-muted">
-                TA 為質性研究整理之需求輪廓，非依年資切分的統計樣本；資深承辦人接觸新業務時也可能有新人型需求。
-              </p>
+              <div className="grid gap-12 lg:grid-cols-12 lg:items-start lg:gap-14">
+                <div className="lg:col-span-5">
+                  <p className="font-editorial text-lg italic text-terracotta">
+                    Product Strategy &amp; Trade-offs
+                  </p>
+                  <h3 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                    同一套 AI，兩種工作策略
+                  </h3>
+                  <div className="mt-4 h-[1.5px] w-8 bg-terracotta" aria-hidden="true" />
+                  <p className="mt-5 text-[15px] leading-[1.85] text-ink-body">
+                    研究發現，完整生成一份公文並不一定能提升所有承辦人的工作效率。對已有成熟作業方式的資深承辦人而言，重新生成整份文件反而可能增加核對及修改成本。因此，產品採取兩種互補的工作策略。
+                  </p>
+                </div>
+
+                <div className="lg:col-span-7">
+                  <div className="divide-y divide-line border-y border-line">
+                    {/* Strategy 01 */}
+                    <div className="flex items-start gap-5 py-7 sm:gap-6">
+                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-mist ring-1 ring-accent/25 sm:h-20 sm:w-20">
+                        <img
+                          src={personaNewcomerPortrait}
+                          alt="新人承辦人代表情境照"
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full scale-[1.08] object-cover object-center"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <p className="text-base font-bold text-ink">
+                            <span className="font-mono text-xs font-semibold text-accent">01｜</span>
+                            Guided Creation 引導式起草
+                          </p>
+                          <span className="text-xs font-medium text-ink-muted">
+                            新人及不熟悉業務承辦人
+                          </span>
+                        </div>
+                        <p className="mt-3 text-[15px] font-medium leading-relaxed text-ink">
+                          自然語言輸入{' '}
+                          <span className="mx-1 text-ink/35" aria-hidden="true">→</span>{' '}
+                          必要資訊追問{' '}
+                          <span className="mx-1 text-ink/35" aria-hidden="true">→</span>{' '}
+                          結構化公文生成{' '}
+                          <span className="mx-1 text-ink/35" aria-hidden="true">→</span>{' '}
+                          人工確認
+                        </p>
+                        <p className="mt-2.5 text-sm text-ink-body">
+                          <span className="font-semibold text-accent">核心價值：</span>
+                          降低行政知識與公文起草門檻。
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Strategy 02 */}
+                    <div className="flex items-start gap-5 py-7 sm:gap-6">
+                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-slate-mist ring-1 ring-indigo/25 sm:h-20 sm:w-20">
+                        <img
+                          src={personaVeteranPortrait}
+                          alt="資深承辦人代表情境照"
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full scale-[1.28] object-cover object-[50%_24%]"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <p className="text-base font-bold text-ink">
+                            <span className="font-mono text-xs font-semibold text-indigo">02｜</span>
+                            Assisted Editing 輔助式編修
+                          </p>
+                          <span className="text-xs font-medium text-ink-muted">
+                            熟悉業務及具備既有文件承辦人
+                          </span>
+                        </div>
+                        <p className="mt-3 text-[15px] font-medium leading-relaxed text-ink">
+                          上傳歷稿／公文系統搜尋{' '}
+                          <span className="mx-1 text-ink/35" aria-hidden="true">→</span>{' '}
+                          帶入前文、文號與附件{' '}
+                          <span className="mx-1 text-ink/35" aria-hidden="true">→</span>{' '}
+                          指定局部編修{' '}
+                          <span className="mx-1 text-ink/35" aria-hidden="true">→</span>{' '}
+                          人工確認
+                        </p>
+                        <p className="mt-2.5 text-sm leading-relaxed text-ink-body">
+                          <span className="font-semibold text-indigo">核心價值：</span>
+                          結合歷稿上傳與公文系統文案搜尋，快速帶出同案前文、文號與附件並僅改動異動欄位，降低重複查找與重新核對成本。
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div className="mt-12">
-                <WavyCue href="#validation" label="Validation" />
+                <WavyCue href="#multi-agent" label="Multi-Agent" />
               </div>
             </div>
           </div>
         </section>
 
-        {/* CHAPTER 03: DARK NIGHT VALIDATION STAGE */}
-        <ValidationSection />
-
-        {/* CHAPTER 04: ANIMATED MULTI-AGENT ORCHESTRATION STAGE */}
+        {/* CHAPTER 03 & 04: SCROLL-LINKED COLOR MORPH STAGE (LIGHT -> FOREST -> NIGHT -> LIGHT) */}
         <MultiAgentBlueprint />
+        <ValidationSection />
 
         {/* CHAPTER 05: POST-LAUNCH A/B EXPERIMENT & DUAL-TRACK ROUTING */}
         <ExperimentSection />
 
         {/* CHAPTER 06: ART-DIRECTED PRODUCT SHOWCASE */}
         <ProductShowcase onInspect={setLightboxItem} />
+
+        {/* DARK EDITORIAL TICKER TRANSITION */}
+        <EditorialTicker items={TICKER_ITEMS} dark />
+
+        {/* CLOSING RECOGNITION & PRESS INDEX */}
+        <RecognitionSection />
       </main>
 
       <footer data-stage="dark" className="bg-night text-white">

@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUpRight, FileText } from 'lucide-react';
 import civicDocumentHeroImg from '../assets/images/civic_document_hero_1798632863640.jpg';
 import { PDF_DOWNLOAD_URL } from '../data/caseStudyData';
 import { CountUpNumber } from './CountUpNumber';
-import { WavyCue } from './EditorialChrome';
+import { CivicSealMark, WavyCue } from './EditorialChrome';
 
 function clamp01(v: number) {
   return Math.max(0, Math.min(1, v));
@@ -37,16 +37,22 @@ export function HeroPoster() {
       return;
     }
 
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= window.innerHeight * 1.05) {
+      setHighlightsVisible(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight) {
             setHighlightsVisible(true);
-            observer.unobserve(entry.target);
+            observer.disconnect();
           }
         });
       },
-      { threshold: 0.16 },
+      { threshold: 0.05, rootMargin: '80px 0px 40px 0px' },
     );
 
     observer.observe(el);
@@ -222,11 +228,11 @@ export function HeroPoster() {
                 </p>
 
                 <p
-                  className={`mx-auto mt-3.5 max-w-xl text-[15px] leading-[1.82] text-ink-body transition-all duration-900 delay-200 ease-out ${
-                    mounted ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
+                  className={`mx-auto mt-3.5 max-w-xl text-[15px] leading-[1.82] text-ink-body transition-all duration-700 delay-150 ease-out ${
+                    mounted ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
                   }`}
                 >
-                  從新人不知如何下筆，到資深承辦人追求更有效率的作業方式，打造能夠理解需求、撰寫與檢核的 AI 公文代理人。
+                  從新人不知如何下筆，到資深承辦人追求更高的作業效率。透過使用者研究與多代理人設計，將 AI 模型能力轉化為實際落地的政府公文協作產品。
                 </p>
               </div>
             </div>
@@ -275,11 +281,13 @@ export function HeroPoster() {
             </div>
             <div>
               <p className="font-mono text-[10px] tracking-[0.14em] text-ink-muted">ROLE</p>
-              <p className="mt-1 text-sm font-semibold text-ink">Product Management × UI/UX</p>
+              <p className="mt-1 text-sm font-semibold text-ink">
+                Product Management × UX × AI Agent Design
+              </p>
             </div>
             <div>
               <p className="font-mono text-[10px] tracking-[0.14em] text-ink-muted">DELIVERABLES</p>
-              <p className="mt-1 text-sm font-semibold text-ink">研究驗證 · 多代理人架構 · A/B 實驗</p>
+              <p className="mt-1 text-sm font-semibold text-ink">研究定義 · 三代理人設計 · 實測與 A/B 實驗</p>
             </div>
             <div>
               <p className="font-mono text-[10px] tracking-[0.14em] text-ink-muted">TIMELINE</p>
@@ -289,158 +297,189 @@ export function HeroPoster() {
             </div>
           </div>
 
-          {/* High-Impact Achievement Highlights (達成效益核心成果) */}
+          {/* Open Editorial Annual-Report KPI Ledger (去卡片化開放式欄位) */}
           <div ref={highlightsRef} className="mt-14 sm:mt-16">
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {/* Card 01: Market Traction */}
+            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="h-[1.5px] w-6 bg-terracotta" aria-hidden="true" />
+                <p className="font-mono text-[10px] font-semibold tracking-[0.18em] text-terracotta uppercase">
+                  Key Outcomes · 2026
+                </p>
+              </div>
+              <p className="font-mono text-[10px] tracking-[0.14em] text-ink-muted uppercase">
+                DOC. NO. 2026-YL-01
+              </p>
+            </div>
+
+            <div className="grid border-y border-line sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-line">
+              {/* Ledger Col 01: Market Traction */}
               <div
                 style={{
                   opacity: highlightsVisible ? 1 : 0,
-                  transform: highlightsVisible
-                    ? 'translate3d(0, 0, 0) scale(1)'
-                    : 'translate3d(0, 32px, 0) scale(0.97)',
+                  transform: highlightsVisible ? 'translate3d(0, 0, 0)' : 'translate3d(0, 18px, 0)',
                   transition:
-                    'opacity 720ms cubic-bezier(0.16, 1, 0.3, 1) 0ms, transform 760ms cubic-bezier(0.16, 1, 0.3, 1) 0ms',
+                    'opacity 460ms cubic-bezier(0.16, 1, 0.3, 1) 0ms, transform 480ms cubic-bezier(0.16, 1, 0.3, 1) 0ms',
                 }}
+                className="group relative flex flex-col border-b border-line py-7 transition-colors duration-300 hover:bg-ivory/45 sm:border-r sm:pr-7 lg:border-r-0 lg:border-b-0 lg:py-9 lg:pr-7 xl:pr-8"
               >
-                <div className="group relative flex h-full flex-col justify-between rounded-2xl border border-line bg-paper-card p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-terracotta/60 hover:shadow-md">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] font-semibold tracking-widest text-terracotta">
-                        01 / TRACTION
-                      </span>
-                      <span className="rounded-full bg-terracotta/10 px-2 py-0.5 text-[10px] font-medium text-terracotta">
-                        上線二週
-                      </span>
-                    </div>
-                    <div className="mt-4 flex items-baseline gap-1.5">
-                      <span className="font-mono text-4xl font-semibold tracking-tight text-ink tabular-nums sm:text-[2.6rem]">
-                        <CountUpNumber target={4} durationMs={850} />
-                        +
-                        <CountUpNumber target={3} durationMs={900} delayMs={90} />
-                      </span>
-                      <span className="text-sm font-semibold text-ink-body">
-                        縣市部會
-                      </span>
-                    </div>
-                    <p className="mt-2 text-sm font-bold text-ink">主動洽詢導入</p>
-                  </div>
-                  <p className="mt-5 text-xs leading-relaxed text-ink-muted">
-                    產品上線兩週內，即獲多達 4 個縣市政府與 3 個中央機關主動洽談推廣。
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 left-0 h-[2px] w-full origin-left scale-x-0 bg-ink transition-transform duration-500 ease-out group-hover:scale-x-100"
+                />
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-mono text-[10px] font-semibold tracking-[0.12em] text-terracotta">
+                    01 / 市場拓展
+                  </span>
+                  <span className="font-mono text-[10px] tracking-[0.1em] text-ink-muted uppercase">
+                    Traction
+                  </span>
+                </div>
+                <div className="mt-5 flex min-h-[3.6rem] flex-wrap items-baseline gap-x-1.5 gap-y-1">
+                  <span className="font-editorial text-[3.1rem] leading-[0.95] font-semibold tracking-tight text-ink tabular-nums xl:text-[3.4rem]">
+                    <CountUpNumber target={4} durationMs={680} active={highlightsVisible} />
+                    +
+                    <CountUpNumber target={3} durationMs={720} delayMs={60} active={highlightsVisible} />
+                  </span>
+                  <span className="text-[13px] font-semibold text-ink-body">
+                    縣市與中央機關
+                  </span>
+                </div>
+                <p className="mt-3 text-sm font-bold text-ink">主動洽詢導入</p>
+                <p className="mt-3 text-[13px] leading-[1.72] text-ink-muted">
+                  產品上線兩週內，獲得 4 個縣市政府及 3 個中央機關主動洽詢導入，展現跨機關推廣潛力。
+                </p>
+              </div>
+
+              {/* Ledger Col 02: Efficiency Gain */}
+              <div
+                style={{
+                  opacity: highlightsVisible ? 1 : 0,
+                  transform: highlightsVisible ? 'translate3d(0, 0, 0)' : 'translate3d(0, 18px, 0)',
+                  transition:
+                    'opacity 460ms cubic-bezier(0.16, 1, 0.3, 1) 60ms, transform 480ms cubic-bezier(0.16, 1, 0.3, 1) 60ms',
+                }}
+                className="group relative flex flex-col border-b border-line py-7 transition-colors duration-300 hover:bg-ivory/45 sm:pl-7 lg:border-b-0 lg:px-7 lg:py-9 xl:px-8"
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 left-0 h-[2px] w-full origin-left scale-x-0 bg-accent transition-transform duration-500 ease-out group-hover:scale-x-100"
+                />
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-mono text-[10px] font-semibold tracking-[0.12em] text-accent">
+                    02 / 作業效率
+                  </span>
+                  <span className="font-mono text-[10px] tracking-[0.1em] text-ink-muted uppercase">
+                    Efficiency
+                  </span>
+                </div>
+                <div className="mt-5 flex min-h-[3.6rem] items-baseline gap-1.5">
+                  <span className="font-editorial text-[3.1rem] leading-[0.95] font-semibold tracking-tight text-ink tabular-nums xl:text-[3.4rem]">
+                    <CountUpNumber target={10} suffix="×" durationMs={740} delayMs={60} active={highlightsVisible} />
+                  </span>
+                  <span className="text-[13px] font-semibold text-ink-body">
+                    撰擬效率
+                  </span>
+                </div>
+                <p className="mt-3 text-sm font-bold text-ink">20 分鐘 ➔ 2 分鐘</p>
+                <div className="mt-3 space-y-1.5">
+                  <p className="text-[13px] leading-[1.72] text-ink-muted">
+                    公文起草時間由平均 20 分鐘縮短至 2 分鐘。
+                  </p>
+                  <p className="text-xs leading-relaxed text-ink-muted/90">
+                    註：依專案教育訓練實作情境估算，實際耗時視案件複雜度而異。
                   </p>
                 </div>
               </div>
 
-              {/* Card 02: Efficiency Gain */}
+              {/* Ledger Col 03: Commercialization */}
               <div
                 style={{
                   opacity: highlightsVisible ? 1 : 0,
-                  transform: highlightsVisible
-                    ? 'translate3d(0, 0, 0) scale(1)'
-                    : 'translate3d(0, 32px, 0) scale(0.97)',
+                  transform: highlightsVisible ? 'translate3d(0, 0, 0)' : 'translate3d(0, 18px, 0)',
                   transition:
-                    'opacity 720ms cubic-bezier(0.16, 1, 0.3, 1) 110ms, transform 760ms cubic-bezier(0.16, 1, 0.3, 1) 110ms',
+                    'opacity 460ms cubic-bezier(0.16, 1, 0.3, 1) 120ms, transform 480ms cubic-bezier(0.16, 1, 0.3, 1) 120ms',
                 }}
+                className="group relative flex flex-col border-b border-line py-7 transition-colors duration-300 hover:bg-ivory/45 sm:border-r sm:border-b-0 sm:pr-7 lg:border-r-0 lg:px-7 lg:py-9 xl:px-8"
               >
-                <div className="group relative flex h-full flex-col justify-between rounded-2xl border border-line bg-paper-card p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-terracotta/60 hover:shadow-md">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] font-semibold tracking-widest text-terracotta">
-                        02 / EFFICIENCY
-                      </span>
-                      <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">
-                        大幅提速
-                      </span>
-                    </div>
-                    <div className="mt-4 flex items-baseline gap-1.5">
-                      <span className="font-mono text-4xl font-semibold tracking-tight text-ink tabular-nums sm:text-[2.6rem]">
-                        <CountUpNumber target={10} suffix="×" durationMs={950} delayMs={110} />
-                      </span>
-                      <span className="text-sm font-semibold text-ink-body">
-                        撰擬效率
-                      </span>
-                    </div>
-                    <p className="mt-2 text-sm font-bold text-ink">20 分鐘 ➔ 2 分鐘</p>
-                  </div>
-                  <p className="mt-5 text-xs leading-relaxed text-ink-muted">
-                    單份公文起草時間由平均 20 分鐘大幅縮短至 2 分鐘，省去格式與構思負擔。
-                  </p>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 left-0 h-[2px] w-full origin-left scale-x-0 bg-ink transition-transform duration-500 ease-out group-hover:scale-x-100"
+                />
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-mono text-[10px] font-semibold tracking-[0.12em] text-ink">
+                    03 / 產品商業化
+                  </span>
+                  <span className="font-mono text-[10px] tracking-[0.1em] text-ink-muted uppercase">
+                    Market
+                  </span>
                 </div>
+                <div className="mt-5 flex min-h-[3.6rem] items-baseline gap-1.5">
+                  <span className="font-serif text-[2.15rem] leading-[1.08] font-bold tracking-tight text-ink xl:text-[2.35rem]">
+                    銷售階段
+                  </span>
+                </div>
+                <p className="mt-3 text-sm font-bold text-ink">正式進入政府市場銷售階段</p>
+                <p className="mt-3 text-[13px] leading-[1.72] text-ink-muted">
+                  由雲林縣政府實際場域導入，逐步推動其他地方政府與中央機關的產品拓展。
+                </p>
               </div>
 
-              {/* Card 03: Media Exposure */}
+              {/* Ledger Col 04: Government Award with Civic Seal Motif */}
               <div
                 style={{
                   opacity: highlightsVisible ? 1 : 0,
-                  transform: highlightsVisible
-                    ? 'translate3d(0, 0, 0) scale(1)'
-                    : 'translate3d(0, 32px, 0) scale(0.97)',
+                  transform: highlightsVisible ? 'translate3d(0, 0, 0)' : 'translate3d(0, 18px, 0)',
                   transition:
-                    'opacity 720ms cubic-bezier(0.16, 1, 0.3, 1) 220ms, transform 760ms cubic-bezier(0.16, 1, 0.3, 1) 220ms',
+                    'opacity 460ms cubic-bezier(0.16, 1, 0.3, 1) 180ms, transform 480ms cubic-bezier(0.16, 1, 0.3, 1) 180ms',
                 }}
+                className="group relative flex flex-col overflow-hidden py-7 transition-colors duration-300 hover:bg-blush/55 sm:pl-7 lg:py-9 lg:pl-7 xl:pl-8"
               >
-                <div className="group relative flex h-full flex-col justify-between rounded-2xl border border-line bg-paper-card p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-terracotta/60 hover:shadow-md">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] font-semibold tracking-widest text-terracotta">
-                        03 / EXPOSURE
-                      </span>
-                      <span className="rounded-full bg-ink/10 px-2 py-0.5 text-[10px] font-medium text-ink">
-                        媒體關注
-                      </span>
-                    </div>
-                    <div className="mt-4 flex items-baseline gap-1.5">
-                      <span className="font-mono text-4xl font-semibold tracking-tight text-ink tabular-nums sm:text-[2.6rem]">
-                        <CountUpNumber target={8} suffix="+" durationMs={950} delayMs={220} />
-                      </span>
-                      <span className="text-sm font-semibold text-ink-body">
-                        主流媒體
-                      </span>
-                    </div>
-                    <p className="mt-2 text-sm font-bold text-ink">專題報導與官網公告</p>
-                  </div>
-                  <p className="mt-5 text-xs leading-relaxed text-ink-muted">
-                    吸引各大新聞媒體專文聚焦報導，鴻海集團官方網站亦同步發布專題公告。
-                  </p>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 left-0 h-[2px] w-full bg-terracotta"
+                />
+                {/* Archival Government Award Seal Stamp */}
+                <CivicSealMark
+                  topText="GOV AWARD"
+                  centerText="第 9 屆"
+                  bottomText="數位加值"
+                  className="absolute -right-2 bottom-2 h-24 w-24 -rotate-12 opacity-22 transition-all duration-500 group-hover:-rotate-6 group-hover:opacity-38"
+                />
+                <div className="relative z-10 flex items-baseline justify-between gap-2">
+                  <span className="font-mono text-[10px] font-semibold tracking-[0.12em] text-terracotta">
+                    04 / 外部肯定
+                  </span>
+                  <span className="font-mono text-[10px] tracking-[0.1em] text-terracotta/80 uppercase">
+                    Award
+                  </span>
                 </div>
+                <div className="relative z-10 mt-5 flex min-h-[3.6rem] items-baseline gap-1.5">
+                  <span className="font-serif text-[2.15rem] leading-[1.08] font-bold tracking-tight text-terracotta xl:text-[2.35rem]">
+                    數位加值
+                  </span>
+                  <span className="text-sm font-semibold text-ink">
+                    獎項
+                  </span>
+                </div>
+                <p className="relative z-10 mt-3 text-sm font-bold text-ink">第 9 屆政府服務獎</p>
+                <p className="relative z-10 mt-3 text-[13px] leading-[1.72] text-ink-muted">
+                  AI 公文為雲林縣政府獲獎智慧治理專案的成果之一，鴻海為該屆唯一獲頒併予獎勵單位的民間企業。
+                </p>
               </div>
+            </div>
 
-              {/* Card 04: Government Award */}
-              <div
-                style={{
-                  opacity: highlightsVisible ? 1 : 0,
-                  transform: highlightsVisible
-                    ? 'translate3d(0, 0, 0) scale(1)'
-                    : 'translate3d(0, 32px, 0) scale(0.97)',
-                  transition:
-                    'opacity 720ms cubic-bezier(0.16, 1, 0.3, 1) 330ms, transform 760ms cubic-bezier(0.16, 1, 0.3, 1) 330ms',
-                }}
+            {/* Quiet jump link to full Recognition & Press index at page end */}
+            <div className="mt-6 flex justify-end">
+              <a
+                href="#press"
+                className="group inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-muted transition-colors hover:text-terracotta"
               >
-                <div className="group relative flex h-full flex-col justify-between rounded-2xl border border-terracotta/35 bg-paper-card p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-terracotta hover:shadow-md">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] font-semibold tracking-widest text-terracotta">
-                        04 / HONORS
-                      </span>
-                      <span className="rounded-full bg-terracotta px-2 py-0.5 text-[10px] font-medium text-white">
-                        唯一入選
-                      </span>
-                    </div>
-                    <div className="mt-4 flex items-baseline gap-1.5">
-                      <span className="font-mono text-3xl font-semibold tracking-tight text-terracotta sm:text-[2rem]">
-                        數位加值
-                      </span>
-                      <span className="text-sm font-semibold text-ink">
-                        獎項
-                      </span>
-                    </div>
-                    <p className="mt-2 text-sm font-bold text-ink">第 9 屆政府服務獎</p>
-                  </div>
-                  <p className="mt-5 text-xs leading-relaxed text-ink-muted">
-                    以 AI 公文核心成果榮獲公部門最高榮譽「數位加值」獎，鴻海為該獎唯一入選廠商。
-                  </p>
-                </div>
-              </div>
+                <span>官方公告與 8 則媒體報導</span>
+                <ArrowDown
+                  className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-y-0.5"
+                  aria-hidden="true"
+                />
+              </a>
             </div>
           </div>
 

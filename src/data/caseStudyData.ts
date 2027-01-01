@@ -125,13 +125,13 @@ export const HERO_METRICS = [
     value: '248',
     unit: '位',
     label: '實際產文使用者',
-    detail: '兩週內實際產出草稿公務員',
+    detail: '一個月內實際產出草稿公務員',
   },
   {
     value: '1,032',
     unit: '篇',
     label: '累積公文草稿',
-    detail: '雲林場域兩週累積產出量',
+    detail: '雲林場域一個月累積產出量',
   },
   {
     value: '73.9',
@@ -144,6 +144,73 @@ export const HERO_METRICS = [
     unit: '/ 10',
     label: '滿意度中位數',
     detail: '試用期回饋中位數表現',
+  },
+];
+
+export interface RecognitionLink {
+  source: string;
+  title: string;
+  url: string;
+}
+
+export const RECOGNITION_ANNOUNCEMENTS: RecognitionLink[] = [
+  {
+    source: '鴻海科技集團',
+    title: '公文大腦智慧服務',
+    url: 'https://www.foxconn.com/zh-tw/press-center/events/csr-events/2098',
+  },
+  {
+    source: '雲林縣政府',
+    title: 'AI 公文產品正式導入與模型交叉驗證',
+    url: 'https://www.yunlin.gov.tw/News_Content.aspx?n=1244&s=616983',
+  },
+  {
+    source: '政府服務獎',
+    title: '第 9 屆政府服務獎獲獎公告',
+    url: 'https://dsh.yunlin.gov.tw/News_Content.aspx?n=7200&s=617389',
+  },
+];
+
+export const RECOGNITION_PRESS: RecognitionLink[] = [
+  {
+    source: '聯合報',
+    title: '雲林縣政府與鴻海 攜手打造「公文大腦」智慧服務',
+    url: 'https://udn.com/news/story/7326/9718046',
+  },
+  {
+    source: '經濟日報',
+    title: '雲林縣政府與鴻海攜手打造「公文大腦」智慧服務',
+    url: 'https://money.udn.com/money/amp/story/5612/9718046',
+  },
+  {
+    source: '工商時報',
+    title: '鴻海攜手雲林縣府 打造「公文大腦」智慧服務',
+    url: 'https://www.ctee.com.tw/news/20260829700492-430201',
+  },
+  {
+    source: '中央社',
+    title: '張麗善就職 7 週年 宣布 2 項 AI 治理雲林系統上路',
+    url: 'https://www.cna.com.tw/news/aloc/202512240217.aspx',
+  },
+  {
+    source: '自由時報',
+    title: '公文從 20 分鐘縮至 2 分鐘！雲林縣府 23 局處全面啟用「公文大腦」',
+    url: 'https://news.ltn.com.tw/news/politics/breakingnews/5549404',
+  },
+  {
+    source: '自由財經',
+    title: '鴻海 AI「公文大腦」導入 提升雲林縣府行政效率',
+    url: 'https://ec.ltn.com.tw/article/breakingnews/5554447',
+  },
+  {
+    source: '中時新聞網',
+    title: '鴻海攜手雲林縣府 打造「公文大腦」智慧服務',
+    url: 'https://www.chinatimes.com/realtimenews/20260829001860-260410',
+  },
+  {
+    source: '鉅亨網',
+    title: '鴻海攜手雲林縣政府 打造「公文大腦」智慧代理人服務',
+    url: 'https://m.cnyes.com/news/id/6589230',
   },
 ];
 
@@ -264,7 +331,7 @@ export const PARTICIPANT_RESULTS: ParticipantResult[] = [
     unitShort: '社政',
     role: '社政裁罰',
     task: '陳述意見通知',
-    sus: 73,
+    sus: 80,
     choice: 'V2',
     choiceLabel: 'V2 多代理人',
     observation: 'V2 產生更接近實務的裁罰用語，並提出其他可能相關的法規依據；仍須人工核對引用與附件格式。',
@@ -284,7 +351,7 @@ export const PARTICIPANT_RESULTS: ParticipantResult[] = [
     unitShort: '資訊',
     role: '資訊管理',
     task: '系統維護續約',
-    sus: 73,
+    sus: 79,
     choice: 'V2',
     choiceLabel: 'V2 多代理人',
     observation: '雖較喜歡 V1 精簡文風，仍選 V2，因其追問原合約文號、預算來源與法規，資訊較充足。',
@@ -294,7 +361,7 @@ export const PARTICIPANT_RESULTS: ParticipantResult[] = [
     unitShort: '法制',
     role: '消防法制',
     task: '強制執行',
-    sus: 71,
+    sus: 76,
     choice: 'V1',
     choiceLabel: 'V1 單一代理人',
     observation: '能協助整理法規引用與執行要件作為初稿參考，微調段落銜接後即可符合機關書寫慣例。',
@@ -345,9 +412,17 @@ export const AB_CROSSOVER_STAGES = [
     period: '第 5–6 週',
     groupA: 'Gemma 4',
     groupB: 'FoxBrain',
-    note: '同組交換模型以降低樣本差異',
+    note: '同組交換模型以降低個人及業務差異的影響',
   },
 ];
+
+export const OFFLINE_BENCHMARK_SUMMARY = {
+  totalCases: '50 題（函 25 篇・簽 25 篇）',
+  l2PassRate: '100% 通過（0 筆格式失敗）',
+  avgScore: '87.8 / 100（最高 100 · 標準差 11.45）',
+  avgTokens: '1,579.1 tokens / 篇（Agent 模式）',
+  topL3Focus: '結束語 (27) · 起首語 (21) · 主旨目的明確度 (14)',
+};
 
 export const AGENTS = [
   {
@@ -446,7 +521,7 @@ export const TA_ALIGNMENT_ROWS = [
   },
   {
     need: '資深承辦人要節省時間',
-    feature: '歷稿上傳、指定修改、段落選取編修',
+    feature: '上傳歷稿結合公文系統文案搜尋、快速帶入文號與段落局部編修',
   },
   {
     need: '主管重視品質及合規',
